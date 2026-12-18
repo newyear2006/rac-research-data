@@ -1,0 +1,90 @@
+name: RAC Verify PowerShell Archive Explorer (preview)
+on:
+  workflow_dispatch:
+    inputs:
+      toolkit_ref:
+        description: Full trusted toolkit commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'newyear2006/rac-research-data' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Validate explicitly selected toolkit version
+        shell: pwsh
+        env:
+          TOOLKIT_REF: ${{ inputs.toolkit_ref }}
+        run: |
+          if ($env:TOOLKIT_REF -cnotmatch '^[0-9a-f]{40}$') { throw 'Provide a complete toolkit commit SHA' }
+      - uses: actions/checkout@v6
+        with:
+          repository: newyear2006/rac-research-toolkit
+          ref: ${{ inputs.toolkit_ref }}
+          path: toolkit-client
+          persist-credentials: false
+      - name: Install published provider and catalogue into independent consumer path
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'rac-explorer-test'
+          $modules=Join-Path $env:RUNNER_TEMP 'rac-explorer-modules'
+          $null=New-Item -ItemType Directory -Path $modules
+          Copy-Item -LiteralPath ./toolkit-client/RacResearchToolkit -Destination $modules -Recurse
+          $env:PSModulePath=$modules+[IO.Path]::PathSeparator+$env:PSModulePath
+          Import-Module RacResearchToolkit -ErrorAction Stop
+          $expected=(Resolve-Path (Join-Path $modules 'RacResearchToolkit')).Path
+          if ((Get-Module RacResearchToolkit).ModuleBase -ne $expected) { throw 'Unexpected module path' }
+          $provider=Join-Path $root 'provider'
+          function global:dotnet { throw 'SDK invocation forbidden in consumer test' }
+          function global:python { throw 'Python invocation forbidden in consumer test' }
+          $p=Install-RacCatalogueProvider -Destination $provider
+          $db=Update-RacCatalogue -Version 'catalogue-2026-12-18-v1' -Root $root -ProviderPath $provider
+          if ($db.Sha256 -cne '9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954') { throw 'Unexpected database hash' }
+          "RAC_TEST_DB=$($db.Path)" >> $env:GITHUB_ENV
+          "RAC_TEST_PROVIDER=$provider" >> $env:GITHUB_ENV
+          "RAC_TEST_MODULES=$modules" >> $env:GITHUB_ENV
+          $null=New-Item -ItemType Directory -Path test-results
+          @{provider=$p;database=$db;module_version=(Get-Module RacResearchToolkit).Version.ToString()} | ConvertTo-Json -Depth 12 | Set-Content test-results/install.json
+          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Repository PSGallery -Force -AllowClobber
+      - name: Run existing and new native Pester tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          function global:dotnet { throw 'SDK invocation forbidden in consumer test' }
+          function global:python { throw 'Python invocation forbidden in consumer test' }
+          $env:PSModulePath=$env:RAC_TEST_MODULES+[IO.Path]::PathSeparator+$env:PSModulePath
+          Import-Module Pester -RequiredVersion 5.7.1 -ErrorAction Stop
+          $cfg=New-PesterConfiguration
+          $cfg.Run.Path=@('./toolkit-client/tests/RacCatalogue.Tests.ps1','./toolkit-client/tests/RacExplorer.Tests.ps1')
+          $cfg.Run.PassThru=$true
+          $cfg.TestResult.Enabled=$true
+          $cfg.TestResult.OutputPath='test-results/pester.xml'
+          $cfg.Output.Verbosity='Detailed'
+          $r=Invoke-Pester -Configuration $cfg
+          @{result=$r.Result.ToString();total=$r.TotalCount;passed=$r.PassedCount;failed=$r.FailedCount;skipped=$r.SkippedCount} | ConvertTo-Json | Set-Content test-results/pester-summary.json
+          if ($r.Result -ne 'Passed' -or $r.TotalCount -ne 21 -or $r.PassedCount -ne 21) { throw 'Pester tests incomplete or failed' }
+      - name: Confirm catalogue bytes remain unchanged
+        if: always() && env.RAC_TEST_DB != ''
+        shell: pwsh
+        env:
+          TOOLKIT_REF: ${{ inputs.toolkit_ref }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $hash=(Get-FileHash -LiteralPath $env:RAC_TEST_DB -Algorithm SHA256).Hash.ToLowerInvariant()
+          @{sha256=$hash;toolkit_commit=$env:TOOLKIT_REF;powershell=$PSVersionTable.PSVersion.ToString()} | ConvertTo-Json | Set-Content test-results/final-hash.json
+          if ($hash -ne '9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954') { throw 'Catalogue bytes changed' }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-explorer-verification-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
