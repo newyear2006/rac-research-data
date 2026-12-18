@@ -1,0 +1,59 @@
+name: RAC Verify Published Catalogue
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'newyear2006/rac-research-data' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download published release (public URLs, no token)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'catalogue-2026-12-18-v1'
+          $base = "https://github.com/newyear2006/rac-research-data/releases/download/$tag"
+          New-Item -ItemType Directory -Path release-assets | Out-Null
+          foreach ($name in @('catalogue.sqlite.zip','catalogue-report.zip','schema.sql','catalogue-manifest.json','SHA256SUMS.txt')) {
+            Invoke-WebRequest -Uri "$base/$name" -OutFile (Join-Path release-assets $name)
+          }
+          $manifest = Get-Content release-assets/catalogue-manifest.json -Raw | ConvertFrom-Json
+          $hash = (Get-FileHash release-assets/catalogue.sqlite.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $manifest.assets.'catalogue.sqlite.zip'.sha256) { throw 'ZIP SHA-256 mismatch' }
+      - name: Verify published database independently
+        run: python scripts/catalogue_release.py verify --assets release-assets --work consumer-check
+      - name: Checkout pinned existing Python client from separate toolkit repository
+        uses: actions/checkout@v6
+        with:
+          repository: newyear2006/rac-research-toolkit
+          ref: e84eaf672a918469680b6ae69966d86aa4acaaf3
+          path: toolkit-client
+          persist-credentials: false
+      - name: Compare external Python CLI result with original build report
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python toolkit-client/scripts/search_catalogue.py --db consumer-check/index/catalogue.sqlite --aid FA057 --box 13 --folder 197 --json > consumer-check/python-smoke.json
+          if ($LASTEXITCODE -ne 0) { throw 'Python CLI failed' }
+          python -c "import json,pathlib; p=pathlib.Path('consumer-check'); a=json.loads((p/'python-smoke.json').read_text(encoding='utf-8-sig')); b=json.loads((p/'report/search-smoke.json').read_text(encoding='utf-8')); assert a==b, 'External CLI result mismatch'; print('External Python CLI matches original result')"
+          if ($LASTEXITCODE -ne 0) { throw 'Python CLI result mismatch' }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-release-verification-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            consumer-check/verification.json
+            consumer-check/python-smoke.json
+          if-no-files-found: warn
+          retention-days: 30

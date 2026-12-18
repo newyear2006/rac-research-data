@@ -1,0 +1,28 @@
+{
+  "tag": "catalogue-2026-12-18-v1",
+  "source_repository": "newyear2006/rac-research-toolkit",
+  "run_id": 50300671455,
+  "run_attempt": 1,
+  "workflow_path": ".github/workflows/catalogue-statistics.yml",
+  "schema_version": "1",
+  "source_commit": "70e53b6748e7b206585fa25be6c5be265ff9cb5d",
+  "status": "complete_with_documented_repairs",
+  "counts": {
+    "components": 682394,
+    "file_item": 654702,
+    "resources": 1250,
+    "mets": 23106,
+    "mets_exact": 23083,
+    "distinct_linked_components": 22809,
+    "repaired_resources": 2
+  },
+  "node_rows": 683644,
+  "database": {
+    "file": "catalogue.sqlite",
+    "bytes": 1219403776,
+    "sha256": "9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954"
+  },
+  "report_manifest_sha256": "3c49f86669b03241563f447aa04b23554b2fb2767804dc5cc7ca92a40a19da3b",
+  "summary_sha256": "fb07c790827c072a5f9a60dd0d5e492325e9e1a7220c6fdf052a9d6388c07fda",
+  "toolkit_commit": "e84eaf672a918469680b6ae69966d86aa4acaaf3"
+}

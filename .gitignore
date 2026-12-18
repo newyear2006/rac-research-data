@@ -1,0 +1,13 @@
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.zip
+__pycache__/
+incoming/
+release-assets/
+package-check/
+consumer-check/
+source-run.json
+draft.json
+existing-tags.txt

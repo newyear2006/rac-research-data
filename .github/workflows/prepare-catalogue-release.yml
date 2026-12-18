@@ -1,0 +1,76 @@
+name: RAC Prepare First Catalogue Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: first-catalogue-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'newyear2006/rac-research-data' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SOURCE: newyear2006/rac-research-toolkit
+      SOURCE_RUN: '50300671455'
+      TAG: catalogue-2026-12-18-v1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Refuse to overwrite existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > existing-tags.txt
+          if grep -Fxq "$TAG" existing-tags.txt; then
+            echo 'Release or draft already exists. Review it manually; no overwrite.' >&2
+            exit 1
+          fi
+      - name: Download exact successful source run artifacts
+        env:
+          GH_TOKEN: ${{ secrets.RAC_TOOLKIT_ACTIONS_READ }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo 'Set RAC_TOOLKIT_ACTIONS_READ to a fine-grained token with Actions: read for rac-research-toolkit.' >&2
+            exit 1
+          fi
+          gh api "repos/$SOURCE/actions/runs/$SOURCE_RUN/attempts/1" > source-run.json
+          gh run download "$SOURCE_RUN" --repo "$SOURCE" --name "rac-catalogue-report-$SOURCE_RUN-1" --dir incoming/report
+          gh run download "$SOURCE_RUN" --repo "$SOURCE" --name "rac-catalogue-index-$SOURCE_RUN-1" --dir incoming/index
+      - name: Independently verify SQLite, FTS5, report and release package
+        run: |
+          python3 scripts/catalogue_release.py prepare --index incoming/index --report incoming/report --run source-run.json --out release-assets
+          cat release-assets/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Create draft with verified assets (never publish or overwrite)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'RAC catalogue 2026-12-18 v1' --notes-file RELEASE-NOTES.md release-assets/*
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="catalogue-2026-12-18-v1")' > draft.json
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          d=json.loads(Path('draft.json').read_text()); assert d['draft']
+          files={p.name:p for p in Path('release-assets').iterdir()}; assets={a['name']:a for a in d['assets']}
+          assert set(files)==set(assets)
+          for name,p in files.items():
+              a=assets[name]; assert a['size']==p.stat().st_size and a['state']=='uploaded',name
+              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              if a.get('digest'): assert a['digest']=='sha256:'+digest,name
+              else: print(f'{name}: server digest unavailable; independent download will verify')
+          print('Draft asset inventory verified. Publish manually after review.')
+          PY
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-release-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            release-assets/catalogue-manifest.json
+            release-assets/SHA256SUMS.txt
+            package-check/verification.json
+          if-no-files-found: warn
+          retention-days: 30
