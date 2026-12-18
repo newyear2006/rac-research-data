@@ -1,4 +1,4 @@
-name: RAC Verify Native PowerShell Client (preview)
+name: '02 🔨 CI – Integration Tests – Native PowerShell'
 on:
   workflow_dispatch:
     inputs:

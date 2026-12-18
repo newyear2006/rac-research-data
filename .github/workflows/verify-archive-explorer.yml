@@ -1,4 +1,4 @@
-name: RAC Verify PowerShell Archive Explorer (preview)
+name: '02 🔨 CI – Integration Tests – PowerShell Explorer'
 on:
   workflow_dispatch:
     inputs:

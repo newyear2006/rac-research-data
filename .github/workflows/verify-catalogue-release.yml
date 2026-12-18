@@ -1,4 +1,4 @@
-name: RAC Verify Published Catalogue
+name: '02 🔨 CI – Verify Published Catalogue'
 on:
   workflow_dispatch:
 permissions:

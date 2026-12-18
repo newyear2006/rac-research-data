@@ -1,4 +1,4 @@
-name: RAC Prepare First Catalogue Release
+name: '01 🚀 CD – Prepare Catalogue Release (first version)'
 on:
   workflow_dispatch:
 permissions:

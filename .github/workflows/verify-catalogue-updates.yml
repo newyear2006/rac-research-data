@@ -1,4 +1,4 @@
-name: RAC Verify Catalogue Updates and Prebuilt Provider (preview)
+name: '02 🔨 CI – Integration Tests – Catalogue Updates'
 on:
   workflow_dispatch:
     inputs:
