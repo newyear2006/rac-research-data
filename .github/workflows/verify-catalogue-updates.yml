@@ -1,0 +1,52 @@
+name: RAC Verify Catalogue Updates and Prebuilt Provider (preview)
+on:
+  workflow_dispatch:
+    inputs:
+      toolkit_ref:
+        description: Full trusted toolkit commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'newyear2006/rac-research-data' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Validate trusted toolkit commit
+        shell: pwsh
+        env:
+          TOOLKIT_REF: ${{ inputs.toolkit_ref }}
+        run: |
+          if ($env:TOOLKIT_REF -cnotmatch '^[0-9a-f]{40}$') { throw 'Provide a complete toolkit commit SHA' }
+      - uses: actions/checkout@v6
+        with:
+          repository: newyear2006/rac-research-toolkit
+          ref: ${{ inputs.toolkit_ref }}
+          path: toolkit-client
+          persist-credentials: false
+      - name: Test prebuilt provider and catalogue updates (no SDK or Python installation)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $modules=Join-Path $env:RUNNER_TEMP 'rac-test-modules'
+          $null=New-Item -ItemType Directory -Path $modules
+          Copy-Item -LiteralPath ./toolkit-client/RacResearchToolkit -Destination $modules -Recurse
+          $env:PSModulePath=$modules+[IO.Path]::PathSeparator+$env:PSModulePath
+          # No SDK/CLI calls in consumer path; trap accidental direct invocations.
+          function global:dotnet { throw 'SDK invocation forbidden in consumer test' }
+          function global:python { throw 'Python invocation forbidden in consumer test' }
+          $null=New-Item -ItemType Directory -Path test-results
+          & ./toolkit-client/tests/Invoke-RacUpdateVerification.ps1 -Root (Join-Path $env:RUNNER_TEMP 'rac-update-test') -OutputPath test-results/updates.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-catalogue-update-verification-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
