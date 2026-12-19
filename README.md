@@ -1,29 +1,45 @@
 # RAC Research Data
 
-Versioned public Rockefeller Archive Center (RAC) archival metadata catalogues, SQLite search indexes and independent integration tests. Independent research project, not affiliated with RAC.
+**Versioned, reproducible archival metadata for historical research.** This is the data companion to the independent [RAC Research Toolkit](https://github.com/newyear2006/rac-research-toolkit), not an official Rockefeller Archive Center (RAC) repository.
 
-Software and catalogue generation: [rac-research-toolkit](https://github.com/newyear2006/rac-research-toolkit). Data source: [RockefellerArchiveCenter/data](https://github.com/RockefellerArchiveCenter/data), released under CC0; see [upstream licensing](https://github.com/RockefellerArchiveCenter/data#licensing). This repository distributes derived metadata, not archival documents or private research data. Upstream metadata licensing does not grant rights to the underlying documents. See the upstream finding aids for access and use conditions.
+[**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Published catalogue](https://github.com/newyear2006/rac-research-data/releases/tag/catalogue-2026-12-18-v1) · [Toolkit roadmap](https://github.com/newyear2006/rac-research-toolkit/blob/main/ROADMAP.md)
 
-## First catalogue
+## Available now
 
-`catalogue-2026-12-18-v1` is pinned to source workflow run 50300671455, attempt 1, RAC commit `70e53b6748e7b206585fa25be6c5be265ff9cb5d` and the independently retained SHA-256 of the original report and database. Schema 1; 683,644 searchable rows, including 682,394 components and 1,250 resource descriptions. Two documented XML repairs; 23,083 exact METS/EAD associations. METS association is not a verified current online status.
+The first catalogue is **published and immutable**, not a draft. It supports offline metadata research in the browser/PWA, native PowerShell and Python. Users of the browser application do not need to clone this repository. For reproducible research cite the release tag, source commit and database SHA-256.
 
-The first release is prepared as a draft. Do not publish until the workflow succeeds and the asset list is reviewed. Do not replace released assets or reuse release tags. Enable release immutability in repository settings before publication. See [Releases](https://github.com/newyear2006/rac-research-data/releases).
+| Catalogue identity | Value |
+|---|---|
+| Release | `catalogue-2026-12-18-v1` |
+| Source commit | `70e53b6748e7b206585fa25be6c5be265ff9cb5d` |
+| Schema | 1 |
+| Searchable descriptions | 683,644 (682,394 components and 1,250 resources) |
+| METS metadata records | 23,106; 23,083 exact EAD associations |
+| Documented XML repairs | 2 |
+| ZIP / SQLite bytes | 212,410,397 / 1,219,403,776 |
+| SQLite SHA-256 | `9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954` |
 
-## Setup (repository owner)
-
-Create a fine-grained GitHub PAT with a short expiration, resource owner `newyear2006`, selected repository **rac-research-toolkit** only, Actions **Read-only** (Metadata read is automatic). Add it as an Actions repository secret named `RAC_TOOLKIT_ACTIONS_READ` in **rac-research-data**, never in source code or chat. The token is used only to download the existing run's artifacts; release writing uses the data repository's own `GITHUB_TOKEN` with `contents: write`. Revoke the read token when no longer needed. No new RAC service requests.
-
-Run **RAC Prepare First Catalogue Release** on main. It checks the source run, original report hashes, database manifest and actual DB bytes, schema/counts, signature+FTS query, integrity and foreign keys, and FTS5 external-content consistency on a scratch copy. It packages and verifies assets and creates a draft. The original DB is never modified. The initial workflow is intentionally fixed to the first release, not a generic updater. If a draft exists, the workflow refuses to overwrite it. If upload fails midway, inspect/remove the incomplete draft manually before retrying; do not delete published historical releases.
-
-After enabling immutability and reviewing the successful draft, publish it manually on the Releases page. Run **RAC Verify Published Catalogue** on main. Windows and Ubuntu runners download the public release without a token, verify its checksums and independently inspect SQLite and FTS5. The runners also check out the pinned existing Python CLI from the toolkit repository and compare its full JSON signature result with the original build report. This tests the standalone Python CLI, not an installed Python package or the native PowerShell module. Module installation and Python/PowerShell parity tests are the next toolkit step.
+Source: [RAC public metadata](https://github.com/RockefellerArchiveCenter/data/tree/70e53b6748e7b206585fa25be6c5be265ff9cb5d), upstream CC0. Builder: [toolkit run 50300671455](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50300671455), attempt 1. This is a fixed derived metadata snapshot, not archival document PDFs or current availability. The metadata license does not grant rights to the underlying documents. Consult the archival finding aids for access and use conditions.
 
 ## Assets
 
-- `catalogue.sqlite.zip`: verified original database (uncompressed 1,219,403,776 bytes).
-- `catalogue-report.zip`: original report, repair documentation, inventories and dated SVG.
-- `schema.sql`: schema exported from the actual DB (DDL, not a data dump).
-- `catalogue-manifest.json`: source provenance, baseline counts, hashes, verification results.
-- `SHA256SUMS.txt`: release asset hashes.
+| File | Purpose |
+|---|---|
+| `catalogue.sqlite.zip` | Verified SQLite database |
+| `catalogue-report.zip` | Original report, repairs, inventories and dated graphics |
+| `schema.sql` | Actual database schema (DDL) |
+| `catalogue-manifest.json` | Provenance, counts, checks and hashes |
+| `SHA256SUMS.txt` | Release asset verification |
 
-Use the explicit tag for reproducible research. Keep local databases and personal research notes outside Git. PowerShell 7 is the preferred local interface; Python remains a supported alternative and the build/verification implementation. SQLite/FTS5 and JSON are shared contracts. No Windows PowerShell 5.1 compatibility target. Never infer absence of digitization from absence of a METS link.
+Use the explicit tag, not a mutable latest pointer, in citations. Keep local databases and private research outside Git. A missing METS association does not establish that the record lacks digital access.
+
+## For developers and maintainers
+
+SQLite/FTS5 and versioned research-selection JSON are shared across clients. PowerShell 7.4+ uses a separately distributed native provider; Python uses SQLite; the PWA uses SQLite WASM/OPFS. Software, builds and the current three-client test live in the toolkit repository. This repository distributes the derived public metadata and runs independent Windows/Linux verification against pinned software commits.
+
+- [Workflow index](WORKFLOWS.md): release preparation and independent checks.
+- [PowerShell integration](POWERSHELL-TESTS.md), [catalogue updates](CATALOGUE-UPDATE-TESTS.md), [archive explorer tests](ARCHIVE-EXPLORER-TESTS.md): historical test contracts and setup for the respective pinned commits.
+- [Release notes](RELEASE-NOTES.md): retained original release documentation.
+- [Current cross-client validation](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50459039057): 11 search cases, six list exchange directions and three tamper rejections passed; database unchanged.
+
+The first-release preparation workflow is deliberately fixed to the original source run; do not rerun it to replace a published tag. A generalized next-release pipeline and switching between two real catalogue versions remain future work. Never replace immutable assets. Review source, hashes, original report and release contents before publishing any future new release. No new RAC service requests are needed for verifying the current public release. The earlier preparation setup remains available in Git history; its short-lived read-only PAT is for owner-operated artifact transfer, not ordinary users. Do not expose credentials or private research.
