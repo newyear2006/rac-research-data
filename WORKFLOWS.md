@@ -7,6 +7,7 @@ Numeric prefixes provide a visual grouping in the GitHub Actions sidebar. Workfl
 | Category | Name | Purpose |
 |---|---|---|
 | 01 | [🚀 CD – Prepare Catalogue Release (first version)](https://github.com/newyear2006/rac-research-data/actions/workflows/prepare-catalogue-release.yml) | Manual; current workflow prepares the first catalogue release draft; owner publishes. Not a generic updater yet. |
+| 01 | [CD - Prepare Catalogue Schema 2 Release](https://github.com/newyear2006/rac-research-data/actions/workflows/prepare-schema2-release.yml) | Manual; exact reviewed candidate, draft only, owner publishes. |
 | 02 | [🔨 CI – Integration Tests – Catalogue Updates](https://github.com/newyear2006/rac-research-data/actions/workflows/verify-catalogue-updates.yml) | Manual; pinned toolkit commit; provider and catalogue installation. |
 | 02 | [🔨 CI – Integration Tests – Native PowerShell](https://github.com/newyear2006/rac-research-data/actions/workflows/verify-powershell-client.yml) | Manual; pinned toolkit commit; Windows and Ubuntu. |
 | 02 | [🔨 CI – Integration Tests – PowerShell Explorer](https://github.com/newyear2006/rac-research-data/actions/workflows/verify-archive-explorer.yml) | Manual; pinned toolkit commit; navigation and research selections. |

@@ -21,6 +21,10 @@ The first catalogue is **published and immutable**, not a draft. It supports off
 
 Source: [RAC public metadata](https://github.com/RockefellerArchiveCenter/data/tree/70e53b6748e7b206585fa25be6c5be265ff9cb5d), upstream CC0. Builder: [toolkit run 50300671455](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50300671455), attempt 1. This is a fixed derived metadata snapshot, not archival document PDFs or current availability. The metadata license does not grant rights to the underlying documents. Consult the archival finding aids for access and use conditions.
 
+## Schema 2 release preparation
+
+The reviewed derivative `catalogue-2026-12-19-v2` is pinned in [manifests/schema2-catalogue.json](manifests/schema2-catalogue.json). The manual [draft preparation workflow](.github/workflows/prepare-schema2-release.yml) uses exact retained artifacts, never rebuilds or overwrites a release, and requires owner review before publishing. See [schema-2 release notes](SCHEMA2-RELEASE-NOTES.md). The first catalogue remains available and immutable.
+
 ## Assets
 
 | File | Purpose |

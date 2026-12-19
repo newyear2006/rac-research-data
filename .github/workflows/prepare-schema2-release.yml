@@ -1,0 +1,73 @@
+name: '01 🚀 CD – Prepare Catalogue Schema 2 Release'
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: schema2-catalogue-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'newyear2006/rac-research-data' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SOURCE: newyear2006/rac-research-toolkit
+      SOURCE_RUN: '50538974190'
+      TAG: catalogue-2026-12-19-v2
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Offline tests
+        run: python -m unittest discover -s tests -v
+      - name: Refuse existing tag or release (including drafts)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > existing-tags.txt
+          if grep -Fxq "$TAG" existing-tags.txt; then echo 'Release already exists; review manually' >&2; exit 1; fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length')" = 0
+      - name: Obtain exact successful source run and retained artifacts
+        env:
+          GH_TOKEN: ${{ secrets.RAC_TOOLKIT_ACTIONS_READ }}
+        run: |
+          test -n "$GH_TOKEN" || { echo 'RAC_TOOLKIT_ACTIONS_READ (Actions: read on toolkit) required' >&2; exit 1; }
+          gh api "repos/$SOURCE/actions/runs/$SOURCE_RUN/attempts/1" > source-run.json
+          gh run download "$SOURCE_RUN" --repo "$SOURCE" --name "rac-schema2-candidate-$SOURCE_RUN-1" --dir incoming/package
+          gh run download "$SOURCE_RUN" --repo "$SOURCE" --name "rac-schema2-evidence-$SOURCE_RUN-1" --dir incoming/evidence
+      - name: Verify the exact package, evidence and read-only database
+        run: python scripts/schema2_release.py --package incoming/package --evidence incoming/evidence --run source-run.json --out release-assets
+      - name: Create a draft only, without overwriting existing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'RAC catalogue 2026-12-19 v2 (schema 2)' --notes-file SCHEMA2-RELEASE-NOTES.md release-assets/*
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name==\"$TAG\")" > draft.json
+          python - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          d=json.loads(Path('draft.json').read_text()); assert d['draft'] and d['tag_name']==os.environ['TAG']
+          files={p.name:p for p in Path('release-assets').iterdir()}; assets={a['name']:a for a in d['assets']}
+          assert set(files)==set(assets)
+          for name,p in files.items():
+              a=assets[name]; assert a['size']==p.stat().st_size and a['state']=='uploaded',name
+              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              if a.get('digest'): assert a['digest']=='sha256:'+digest,name
+              else: print(f'{name}: server digest unavailable; verify after publication')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f"## Verified schema-2 draft\n\n[Review draft release]({d['html_url']})\n\nPublish manually only after review. No database was rebuilt.\n\n```text\n"+Path('release-assets/SHA256SUMS.txt').read_text()+"```\n")
+          PY
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-schema2-release-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            release-assets/catalogue-manifest.json
+            release-assets/SHA256SUMS.txt
+            release-assets/schema2-validation.zip
+          if-no-files-found: warn
+          retention-days: 30
