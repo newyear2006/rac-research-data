@@ -4,6 +4,10 @@
 
 [**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Published catalogue](https://github.com/newyear2006/rac-research-data/releases/tag/catalogue-2026-12-18-v1) · [Toolkit roadmap](https://github.com/newyear2006/rac-research-toolkit/blob/main/ROADMAP.md)
 
+## Licensing
+
+See [mixed licensing](LICENSE.md): RAC metadata and factual derived metadata remain CC0; project-owned software and technical documentation are AGPL-3.0-only with optional separately agreed commercial licensing. Historical media rights remain separate.
+
 ## Available now
 
 The first catalogue is **published and immutable**, not a draft. It supports offline metadata research in the browser/PWA, native PowerShell and Python. Users of the browser application do not need to clone this repository. For reproducible research cite the release tag, source commit and database SHA-256.

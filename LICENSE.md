@@ -1,0 +1,9 @@
+# Mixed licensing — RAC Research Data
+
+This repository is the independent data companion of [RAC Research Toolkit](https://github.com/newyear2006/rac-research-toolkit). Public maintainer designation: `newyear2006`. It is not affiliated with or endorsed by Rockefeller Archive Center (RAC).
+
+- Upstream RAC collection description and API metadata remain [CC0-1.0](https://docs.rockarch.org/archival-description-license/). To the extent the maintainer holds additional rights in the purely factual derived metadata catalogues and discovery/identity registers, those rights are dedicated under [CC0-1.0](LICENSES/CC0-1.0.txt). Keep provenance, version identifiers and observation dates; do not imply RAC endorsement.
+- Original project software (release scripts, tests, workflows, schemas as code) and original technical documentation: copyright (c) 2026 newyear2006, insofar as licensable rights subsist and are controlled by the maintainer; [AGPL-3.0-only](LICENSES/AGPL-3.0-only.txt). Alternative commercial licenses for controlled rights require a separate written agreement; see [toolkit licensing policy](https://github.com/newyear2006/rac-research-toolkit/blob/main/LICENSING.md). Commercial use under AGPL remains permitted. Third-party components retain their own terms.
+- Archival photographs, scans, documents, OCR content and other third-party material are not relicensed. Original analytical prose/creative graphics are not dedicated by the factual metadata CC0 grant; project-owned material follows the software/documentation license unless marked otherwise. Independent research outputs are not relicensed by using this data.
+
+No existing grant is withdrawn. Do not modify historical release assets or tags to add this notice. Attribution, access restrictions, privacy and third-party rights remain relevant. OpenTimestamps evidence does not establish ownership.
